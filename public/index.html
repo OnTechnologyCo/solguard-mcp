@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SolGuard MCP — Autonomous Solana Due-Diligence &amp; Pre-Trade Guard</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <style>
+    :root {
+      --bg: #080d17;
+      --panel: #0f1726;
+      --panel-2: #141f33;
+      --border: #23324d;
+      --text: #e6eef9;
+      --muted: #8da2bf;
+      --sol-green: #14f195;
+      --sol-purple: #9945ff;
+      --cyan: #38bdf8;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --ok: #34d399;
+      --mono: 'Cascadia Mono', 'JetBrains Mono', Consolas, monospace;
+      --sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 15% 0%, rgba(153,69,255,.12), transparent 36%),
+                  radial-gradient(circle at 85% 0%, rgba(20,241,149,.09), transparent 36%),
+                  var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      display: flex;
+      flex-direction: column;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(8, 13, 23, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 38px; height: 38px; border-radius: 10px; }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: .2px; display: flex; align-items: center; gap: 8px; }
+    .brand .tag { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: rgba(20,241,149,.12); border: 1px solid rgba(20,241,149,.35); color: var(--sol-green); font-weight: 600; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .hdr-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 99px;
+      background: var(--panel); border: 1px solid var(--border);
+      font-size: 11.5px; color: #c7d7ee;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sol-green); box-shadow: 0 0 8px var(--sol-green); }
+    .btn {
+      font: 600 12.5px var(--sans);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer;
+      border: 1px solid #30476b; background: #19263c; color: var(--text);
+      transition: background .15s, border-color .15s;
+    }
+    .btn:hover { background: #223554; border-color: #486b9e; }
+    .btn.primary {
+      background: linear-gradient(135deg, #169873, #0e7490);
+      border-color: rgba(20,241,149,.45); color: #ffffff;
+    }
+    .btn.primary:hover { filter: brightness(1.1); }
+    .btn.wallet {
+      background: linear-gradient(135deg, rgba(153,69,255,.35), rgba(20,241,149,.2));
+      border-color: rgba(153,69,255,.6);
+    }
+    .btn.sm { padding: 5px 10px; font-size: 11.5px; }
+
+    nav.tabs {
+      display: flex; gap: 6px; padding: 12px 24px 0; border-bottom: 1px solid var(--border);
+      overflow-x: auto; background: rgba(15,23,38,.55);
+    }
+    .tab-btn {
+      padding: 10px 16px; border: 1px solid transparent; border-bottom: none;
+      border-radius: 10px 10px 0 0; background: transparent; color: var(--muted);
+      font: 600 13px var(--sans); cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(30,45,70,.45); }
+    .tab-btn.active {
+      color: #fff; background: var(--panel); border-color: var(--border);
+      box-shadow: inset 0 2px 0 var(--sol-green);
+    }
+
+    main { flex: 1; max-width: 1380px; width: 100%; margin: 0 auto; padding: 20px 24px 28px; }
+    .panel { display: none; flex-direction: column; gap: 16px; }
+    .panel.active { display: flex; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .card h2, .card h3 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sub-muted { font-size: 12px; color: var(--muted); margin: 0; }
+
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 960px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+    input, select {
+      background: #0a101d; border: 1px solid #2b3f60; color: var(--text);
+      padding: 9px 12px; border-radius: 8px; font: 13px var(--sans); min-width: 0;
+    }
+    input:focus, select:focus { outline: 2px solid var(--cyan); outline-offset: 1px; }
+    .grow { flex: 1; min-width: 240px; }
+
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      padding: 5px 11px; border-radius: 99px; font-size: 12px; font-weight: 600;
+      background: #121c2e; border: 1px solid #283c5e; color: #b5cbe8; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--sol-green); color: #fff; }
+
+    .kpi {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px;
+    }
+    .kpi .lbl { font-size: 11.5px; color: var(--muted); margin-bottom: 5px; }
+    .kpi .val { font: 700 20px var(--mono); color: #fff; }
+    .kpi .meta { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 99px; font: 700 11px var(--mono);
+    }
+    .b-ok { background: rgba(52,211,153,.14); border: 1px solid rgba(52,211,153,.45); color: var(--ok); }
+    .b-warn { background: rgba(251,191,36,.14); border: 1px solid rgba(251,191,36,.45); color: var(--warn); }
+    .b-bad { background: rgba(248,113,113,.15); border: 1px solid rgba(248,113,113,.5); color: var(--danger); }
+    .b-info { background: rgba(56,189,248,.14); border: 1px solid rgba(56,189,248,.45); color: var(--cyan); }
+
+    .verdict-banner {
+      border-radius: 12px; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .verdict-banner.ALLOW { background: rgba(20,241,149,.1); border: 1px solid rgba(20,241,149,.45); }
+    .verdict-banner.WARN { background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.5); }
+    .verdict-banner.BLOCK { background: rgba(248,113,113,.12); border: 1px solid rgba(248,113,113,.55); }
+    .verdict-big { font: 800 26px var(--mono); letter-spacing: .5px; }
+
+    .memo {
+      background: #0a101d; border: 1px solid var(--border); border-radius: 10px;
+      padding: 15px 17px; font-size: 13.5px; line-height: 1.72; color: #dbe7f8;
+      white-space: pre-wrap;
+    }
+    .cite {
+      display: inline-block; padding: 0 5px; margin: 0 1px; border-radius: 4px;
+      background: rgba(56,189,248,.16); border: 1px solid rgba(56,189,248,.4);
+      color: #7dd3fc; font: 700 11px var(--mono); cursor: pointer;
+    }
+    .cite:hover { background: rgba(56,189,248,.32); color: #fff; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #1d2b44; }
+    th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; }
+    tr:hover td { background: rgba(56,189,248,.05); }
+    .mono { font-family: var(--mono); }
+
+    .score-ring {
+      width: 96px; height: 96px; border-radius: 50%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; flex-shrink: 0;
+      border: 5px solid var(--sol-green); background: #0a111f;
+    }
+    .score-ring .num { font: 800 26px var(--mono); line-height: 1; }
+    .score-ring .grd { font: 700 12px var(--mono); color: var(--muted); margin-top: 3px; }
+
+    pre.code {
+      background: #090e19; border: 1px solid var(--border); border-radius: 9px;
+      padding: 13px; overflow: auto; font: 12px var(--mono); color: #bae6fd; margin: 0;
+    }
+
+    .bar-track { height: 10px; border-radius: 99px; background: #1a2740; overflow: hidden; display: flex; }
+    .bar-buy { background: var(--sol-green); height: 100%; }
+    .bar-sell { background: var(--danger); height: 100%; }
+
+    .loading { color: var(--cyan); font: 600 13px var(--mono); padding: 14px 0; }
+    .err-box { background: rgba(248,113,113,.12); border: 1px solid rgba(248,113,113,.45); color: #fecaca; padding: 12px 14px; border-radius: 9px; font-size: 13px; }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 13px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      font-size: 12px; color: var(--muted); background: rgba(8,13,23,.9);
+    }
+    .cg-attrib {
+      display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 99px;
+      background: rgba(141,198,63,.12); border: 1px solid rgba(141,198,63,.4); color: #bef264; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="/icon.svg" alt="SolGuard MCP">
+      <div>
+        <h1>SolGuard MCP <span class="tag">Solana · Autonomous AI Guard</span></h1>
+        <p>Grounded Solana Token Due-Diligence, Pre-Trade Price Guard &amp; 24/7 Pool Scout — Every Number Traceable to Live Data</p>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <span class="pill"><span class="dot"></span><span id="hdrTier">CoinGecko API: Connecting…</span></span>
+      <span class="pill" id="hdrScout">Scout: Starting…</span>
+      <button class="btn wallet" id="btnWallet">Connect Phantom Wallet</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="dd">1. Token Due-Diligence</button>
+    <button class="tab-btn" data-tab="guard">2. Pre-Trade Swap Guard</button>
+    <button class="tab-btn" data-tab="scout">3. 24/7 Pool Scout</button>
+    <button class="tab-btn" data-tab="move">4. Why Did It Move?</button>
+    <button class="tab-btn" data-tab="wallet">5. Solana Wallet Audit</button>
+    <button class="tab-btn" data-tab="mcp">6. MCP &amp; Solana Blinks</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: TOKEN DUE DILIGENCE -->
+    <section class="panel active" id="tab-dd">
+      <div class="card">
+        <div class="row" style="margin-bottom:10px">
+          <input id="ddInput" class="grow" value="JUP" placeholder="Enter Solana ticker (JUP, BONK, WIF, SOL, PYTH) or any Base58 mint address…">
+          <button class="btn primary" id="btnRunDd">Run Grounded Audit</button>
+        </div>
+        <div class="chips" id="ddChips">
+          <span class="chip" data-tok="JUP">JUP · Jupiter</span>
+          <span class="chip" data-tok="BONK">BONK · Bonk</span>
+          <span class="chip" data-tok="WIF">WIF · dogwifhat</span>
+          <span class="chip" data-tok="SOL">SOL · Solana</span>
+          <span class="chip" data-tok="PYTH">PYTH · Pyth</span>
+          <span class="chip" data-tok="RAY">RAY · Raydium</span>
+          <span class="chip" data-tok="ORCA">ORCA · Orca</span>
+        </div>
+      </div>
+      <div id="ddOut"><div class="loading">Loading live Solana &amp; CoinGecko due-diligence report for JUP…</div></div>
+    </section>
+
+    <!-- TAB 2: PRE-TRADE SWAP GUARD -->
+    <section class="panel" id="tab-guard">
+      <div class="card">
+        <h2>Pre-Trade Price &amp; Security Guard <span class="badge b-info">Jupiter Quote vs CoinGecko Benchmark</span></h2>
+        <p class="sub-muted" style="margin-bottom:12px">Simulates an autonomous agent trade check before signing: blocks swaps when DEX quote diverges from CoinGecko market price, liquidity is thin, or Mint/Freeze Authority is live.</p>
+        <div class="row">
+          <label style="font-size:12px;color:var(--muted)">Input
+            <select id="gIn" style="margin-left:6px"><option value="USDC" selected>USDC</option><option value="SOL">SOL</option></select>
+          </label>
+          <label style="font-size:12px;color:var(--muted)">Output Token / Mint
+            <input id="gOut" value="JUP" style="margin-left:6px;width:230px">
+          </label>
+          <label style="font-size:12px;color:var(--muted)">Trade Size (USD)
+            <input id="gAmt" type="number" value="250" min="1" step="50" style="margin-left:6px;width:110px">
+          </label>
+          <label style="font-size:12px;color:var(--muted)">Max Gap (%)
+            <input id="gGap" type="number" value="2.5" min="0.1" step="0.5" style="margin-left:6px;width:85px">
+          </label>
+          <button class="btn primary" id="btnRunGuard">Evaluate Trade Guard</button>
+        </div>
+      </div>
+      <div id="guardOut"><div class="loading">Click "Evaluate Trade Guard" to compare live Jupiter DEX quote against CoinGecko benchmark…</div></div>
+    </section>
+
+    <!-- TAB 3: 24/7 AUTONOMOUS POOL SCOUT -->
+    <section class="panel" id="tab-scout">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <h2 style="margin-bottom:4px">Autonomous 24/7 Solana Pool Scout</h2>
+            <p class="sub-muted">Continuously screens CoinGecko Onchain Solana pools &amp; verifies top tokens directly on Solana Mainnet RPC (Mint/Freeze Authority + Liquidity rules).</p>
+          </div>
+          <div class="row">
+            <button class="btn primary" id="btnScoutTrending">Scan Trending Pools</button>
+            <button class="btn" id="btnScoutNew">Scan New Pools</button>
+          </div>
+        </div>
+      </div>
+      <div id="scoutOut"><div class="loading">Waiting for live Solana pool scout…</div></div>
+    </section>
+
+    <!-- TAB 4: WHY DID IT MOVE? -->
+    <section class="panel" id="tab-move">
+      <div class="card">
+        <div class="row">
+          <input id="moveInput" class="grow" value="JUP" placeholder="Enter Solana ticker or mint address to analyze why it moved…">
+          <button class="btn primary" id="btnRunMove">Analyze Catalyst</button>
+        </div>
+      </div>
+      <div id="moveOut"><div class="loading">Click "Analyze Catalyst" to inspect multi-timeframe price action, 24h OHLCV candles, and onchain buy/sell order flow…</div></div>
+    </section>
+
+    <!-- TAB 5: SOLANA WALLET AUDIT -->
+    <section class="panel" id="tab-wallet">
+      <div class="card">
+        <h2>Solana Wallet Portfolio &amp; Authority Risk Audit</h2>
+        <p class="sub-muted" style="margin-bottom:12px">Connect Phantom/Solflare or paste any Solana mainnet address to value SOL + SPL/Token-2022 holdings via CoinGecko API and audit top holdings for active Mint/Freeze authorities.</p>
+        <div class="row">
+          <input id="walletInput" class="grow mono" value="3VdRemV8svZY9nW2aYDYzcYhWLk7QagDauGnKx2jRVhH" placeholder="Paste any Solana Base58 wallet address…">
+          <button class="btn primary" id="btnRunWallet">Audit Wallet</button>
+          <button class="btn" id="btnSampleWallet">Use Solana Treasury Sample</button>
+        </div>
+      </div>
+      <div id="walletOut"><div class="loading">Click "Audit Wallet" to fetch live Solana RPC holdings &amp; CoinGecko USD valuations…</div></div>
+    </section>
+
+    <!-- TAB 6: MCP & SOLANA BLINKS HUB -->
+    <section class="panel" id="tab-mcp">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Connect SolGuard MCP to AI Agents <span class="badge b-ok">8 Live Tools</span></h2>
+          <p class="sub-muted" style="margin-bottom:10px">Plug directly into Claude Code, Cursor, OpenAI Codex CLI, or Antigravity via Streamable HTTP (<code>/mcp</code>) or local <code>stdio</code>.</p>
+          <pre class="code" id="mcpConfigCode"></pre>
+          <div class="row" style="margin-top:10px">
+            <button class="btn sm primary" id="btnCopyMcp">Copy MCP JSON Config</button>
+            <button class="btn sm" id="btnTestMcp">Test Live MCP tools/list</button>
+          </div>
+          <div id="mcpTestOut" style="margin-top:10px"></div>
+        </div>
+        <div class="card">
+          <h2>Solana Actions / Blinks Endpoint <span class="badge b-info">Spec v2.1.3</span></h2>
+          <p class="sub-muted" style="margin-bottom:10px">Expose SolGuard token audits &amp; pre-trade safety gates directly as a Solana Blink via <code>/actions.json</code> and <code>/api/actions/guard</code>.</p>
+          <pre class="code" id="blinkInfo"></pre>
+          <div class="row" style="margin-top:10px">
+            <button class="btn sm primary" id="btnTestBlink">Test Live Solana Action GET</button>
+          </div>
+          <div id="blinkTestOut" style="margin-top:10px"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Available MCP Tools (Real-Time CoinGecko + Solana RPC)</h3>
+        <div id="mcpToolsTable"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>
+      <strong>SolGuard MCP v1.0.0</strong> · Built for Superteam × CoinGecko <em>Long Tail: AI Agents</em> Hackathon · MIT License
+    </div>
+    <a class="cg-attrib" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">
+      Market &amp; Onchain Data Powered by CoinGecko API ↗
+    </a>
+  </footer>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmtUsd = (v) => {
+      if (v === null || v === undefined || !Number.isFinite(Number(v))) return 'N/A';
+      const n = Number(v);
+      if (n === 0) return '$0.00';
+      if (Math.abs(n) < 0.0001) return '$' + n.toExponential(3);
+      if (Math.abs(n) < 1) return '$' + n.toFixed(6);
+      if (Math.abs(n) >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
+      if (Math.abs(n) >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
+      if (Math.abs(n) >= 1e3) return '$' + (n / 1e3).toFixed(2) + 'K';
+      return '$' + n.toFixed(2);
+    };
+    const fmtPct = (v) => (v === null || v === undefined || !Number.isFinite(Number(v))) ? 'N/A' : `${Number(v) >= 0 ? '+' : ''}${Number(v).toFixed(2)}%`;
+
+    function formatMemoWithCitations(text) {
+      let html = esc(text)
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/`([^`]+)`/g, '<code class="mono" style="color:#93c5fd">$1</code>')
+        .replace(/\[(E\d+)\]/g, '<span class="cite" onclick="highlightEvidence(\'$1\')">[$1]</span>');
+      return html;
+    }
+
+    window.highlightEvidence = (eid) => {
+      const el = document.querySelector(`[data-eid="${eid}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.style.outline = '2px solid #14f195';
+        setTimeout(() => { el.style.outline = ''; }, 2000);
+      }
+    };
+
+    function renderEvidenceTable(evidence) {
+      if (!evidence || !evidence.items?.length) return '';
+      return `
+        <div class="card">
+          <h3>Evidence Provenance Ledger <span class="badge b-info">${esc(evidence.reportId)} · ${evidence.evidenceCount} Live Sources</span></h3>
+          <p class="sub-muted" style="margin-bottom:10px">Every number above is traced directly to its live API response (zero invented metrics). Click any <code>[E#]</code> citation to jump here.</p>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>ID</th><th>Source</th><th>Metric</th><th>Verified Value</th><th>Endpoint</th><th>Timestamp (UTC)</th></tr></thead>
+              <tbody>
+                ${evidence.items.map((it) => `
+                  <tr data-eid="${esc(it.id)}">
+                    <td class="mono" style="color:#7dd3fc;font-weight:700">[${esc(it.id)}]</td>
+                    <td>${esc(it.source)}</td>
+                    <td>${esc(it.label)}</td>
+                    <td class="mono" style="color:#fff">${esc(it.value)}${it.unit ? ' ' + esc(it.unit) : ''}</td>
+                    <td class="mono" style="font-size:11px;color:var(--muted);max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(it.endpoint)}">${esc(it.endpoint)}</td>
+                    <td class="mono" style="font-size:11px;color:var(--muted)">${esc((it.fetchedAt || '').slice(11, 19))}Z</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // Tab switching
+    const loadedTabs = new Set(['dd']);
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const id = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + id));
+        if (!loadedTabs.has(id)) {
+          loadedTabs.add(id);
+          if (id === 'guard') runGuard();
+          if (id === 'scout') runScout('trending');
+          if (id === 'move') runMove();
+          if (id === 'wallet') runWallet();
+          if (id === 'mcp') loadMcpHub();
+        }
+      };
+    });
+
+    // Phantom / Solflare Wallet Connect
+    $('btnWallet').onclick = async () => {
+      const provider = window.solana || window.phantom?.solana || window.solflare;
+      if (!provider) {
+        alert('No Solana browser wallet extension (Phantom/Solflare) detected in this browser. You can paste any Solana address directly in Tab 5 (Solana Wallet Audit)!');
+        document.querySelector('.tab-btn[data-tab="wallet"]').click();
+        return;
+      }
+      try {
+        const resp = await provider.connect();
+        const pk = resp.publicKey?.toString();
+        if (pk) {
+          $('btnWallet').textContent = `Wallet: ${pk.slice(0, 4)}…${pk.slice(-4)}`;
+          $('walletInput').value = pk;
+          document.querySelector('.tab-btn[data-tab="wallet"]').click();
+          runWallet();
+        }
+      } catch (e) {
+        alert('Wallet connection canceled: ' + e.message);
+      }
+    };
+
+    // ─── 1. Token Due Diligence ───
+    async function runDd(tokenOverride) {
+      if (tokenOverride) $('ddInput').value = tokenOverride;
+      const tok = $('ddInput').value.trim() || 'JUP';
+      $('ddOut').innerHTML = `<div class="loading">Running grounded CoinGecko + Solana Mainnet RPC due-diligence on ${esc(tok)}…</div>`;
+      try {
+        const r = await fetch(`/api/due-diligence?token=${encodeURIComponent(tok)}`);
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Audit failed');
+
+        const s = d.risk.safetyScore;
+        const ringColor = s >= 75 ? 'var(--sol-green)' : s >= 50 ? 'var(--warn)' : 'var(--danger)';
+        const verdictBadge = s >= 75 ? 'b-ok' : s >= 50 ? 'b-warn' : 'b-bad';
+
+        $('ddOut').innerHTML = `
+          <div class="card">
+            <div class="row" style="justify-content:space-between;align-items:flex-start">
+              <div class="row" style="gap:16px">
+                <div class="score-ring" style="border-color:${ringColor}">
+                  <div class="num" style="color:${ringColor}">${s}</div>
+                  <div class="grd">GRADE ${esc(d.risk.grade)}</div>
+                </div>
+                <div>
+                  <h2 style="font-size:20px;margin:0 0 6px">${esc(d.token.name)} (${esc(d.token.symbol)}) <span class="badge ${verdictBadge}">${esc(d.risk.verdict.replace('_', ' '))}</span></h2>
+                  <div class="mono" style="font-size:12px;color:var(--muted);margin-bottom:8px">Solana Mint: ${esc(d.token.mint)}</div>
+                  <div class="row">
+                    <span class="badge ${d.solanaSecurity.mintAuthorityRevoked ? 'b-ok' : 'b-bad'}">Mint Auth: ${d.solanaSecurity.mintAuthorityRevoked ? 'REVOKED' : 'ACTIVE'}</span>
+                    <span class="badge ${d.solanaSecurity.freezeAuthorityRevoked ? 'b-ok' : 'b-bad'}">Freeze Auth: ${d.solanaSecurity.freezeAuthorityRevoked ? 'REVOKED' : 'ACTIVE'}</span>
+                    <span class="badge b-info">${esc(d.solanaSecurity.tokenStandard || 'SPL Token')}</span>
+                    ${d.solanaSecurity.top10Pct !== null ? `<span class="badge ${d.solanaSecurity.top10Pct > 65 ? 'b-warn' : 'b-ok'}">Top-10 Accounts: ${d.solanaSecurity.top10Pct}%</span>` : ''}
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <button class="btn sm primary" onclick="jumpToGuard('${esc(d.token.mint)}')">Run Pre-Trade Guard →</button>
+                <button class="btn sm" onclick="jumpToMove('${esc(d.token.mint)}')">Why Did It Move?</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-4">
+            <div class="kpi">
+              <div class="lbl">Live Price (CoinGecko)</div>
+              <div class="val">${fmtUsd(d.market.priceUsd)}</div>
+              <div class="meta">24h: ${fmtPct(d.market.change24hPct)} ${d.market.spotVsDexGapPct !== null ? `· DEX/Spot ${fmtPct(d.market.spotVsDexGapPct)}` : ''}</div>
+            </div>
+            <div class="kpi">
+              <div class="lbl">Total Solana DEX Liquidity</div>
+              <div class="val">${fmtUsd(d.market.totalLiquidityUsd)}</div>
+              <div class="meta">Vol/Liq Ratio: ${d.market.volToLiquidityRatio ?? 'N/A'}x</div>
+            </div>
+            <div class="kpi">
+              <div class="lbl">24h Trading Volume</div>
+              <div class="val">${fmtUsd(d.market.volume24hUsd)}</div>
+              <div class="meta">GT Trust Score: ${d.token.gtScore !== null ? d.token.gtScore.toFixed(1) + '/100' : 'N/A'}</div>
+            </div>
+            <div class="kpi">
+              <div class="lbl">FDV / Market Cap</div>
+              <div class="val">${fmtUsd(d.market.fdvUsd || d.market.marketCapUsd)}</div>
+              <div class="meta">Mcap: ${fmtUsd(d.market.marketCapUsd)}</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Grounded AI Analyst Memo <span class="badge b-ok">100% Evidence-Cited</span></h3>
+            <div class="memo">${formatMemoWithCitations(d.memo)}</div>
+          </div>
+
+          <div class="card">
+            <h3>Top Active Solana DEX Pools (CoinGecko Onchain)</h3>
+            <div style="overflow-x:auto">
+              <table>
+                <thead><tr><th>Pool</th><th>DEX</th><th>Price</th><th>Liquidity</th><th>24h Vol</th><th>1h %</th><th>24h %</th></tr></thead>
+                <tbody>
+                  ${(d.topPools || []).map((p) => `
+                    <tr>
+                      <td style="font-weight:600">${esc(p.name)}</td>
+                      <td class="mono">${esc(p.dex)}</td>
+                      <td class="mono">${fmtUsd(p.priceUsd)}</td>
+                      <td class="mono">${fmtUsd(p.liquidityUsd)}</td>
+                      <td class="mono">${fmtUsd(p.volume24hUsd)}</td>
+                      <td class="mono" style="color:${(p.change1hPct||0)>=0?'var(--ok)':'var(--danger)'}">${fmtPct(p.change1hPct)}</td>
+                      <td class="mono" style="color:${(p.change24hPct||0)>=0?'var(--ok)':'var(--danger)'}">${fmtPct(p.change24hPct)}</td>
+                    </tr>
+                  `).join('') || '<tr><td colspan="7" style="color:var(--muted)">No active Solana pools returned</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          ${renderEvidenceTable(d.evidence)}
+        `;
+      } catch (err) {
+        $('ddOut').innerHTML = `<div class="err-box">Error: ${esc(err.message)}</div>`;
+      }
+    }
+
+    window.jumpToGuard = (mint) => {
+      $('gOut').value = mint;
+      document.querySelector('.tab-btn[data-tab="guard"]').click();
+      runGuard();
+    };
+    window.jumpToMove = (mint) => {
+      $('moveInput').value = mint;
+      document.querySelector('.tab-btn[data-tab="move"]').click();
+      runMove();
+    };
+    window.jumpToDd = (mint) => {
+      document.querySelector('.tab-btn[data-tab="dd"]').click();
+      runDd(mint);
+    };
+
+    $('btnRunDd').onclick = () => runDd();
+    $('ddInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') runDd(); });
+    $('ddChips').querySelectorAll('.chip').forEach((c) => { c.onclick = () => runDd(c.dataset.tok); });
+
+    // ─── 2. Pre-Trade Swap Guard ───
+    async function runGuard() {
+      $('guardOut').innerHTML = `<div class="loading">Querying live Jupiter Swap Quote + CoinGecko Benchmark + Solana Mainnet RPC authorities…</div>`;
+      try {
+        const body = {
+          inputToken: $('gIn').value,
+          outputToken: $('gOut').value.trim() || 'JUP',
+          amountUsd: Number($('gAmt').value) || 250,
+          policyOverrides: { maxPriceGapPct: Number($('gGap').value) || 2.5 },
+        };
+        const r = await fetch('/api/guard-trade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Guard failed');
+
+        const dColor = d.decision === 'ALLOW' ? 'var(--sol-green)' : d.decision === 'WARN' ? 'var(--warn)' : 'var(--danger)';
+        $('guardOut').innerHTML = `
+          <div class="verdict-banner ${esc(d.decision)}">
+            <div>
+              <div class="verdict-big" style="color:${dColor}">VERDICT: ${esc(d.decision)}</div>
+              <div style="font-size:13px;margin-top:4px;color:#e6eef9">${formatMemoWithCitations(d.summary)}</div>
+            </div>
+            <div class="mono" style="text-align:right;font-size:12px">
+              <div>Route: ${esc((d.trade.routeLabels || []).join(' → ') || 'Solana DEX')}</div>
+              <div style="color:var(--muted)">Report: ${esc(d.reportId)}</div>
+            </div>
+          </div>
+
+          <div class="grid-4">
+            <div class="kpi"><div class="lbl">Quoted Output (Jupiter)</div><div class="val">${d.trade.quotedOutUi ?? 'N/A'} ${esc(d.trade.outputSymbol)}</div><div class="meta">For ${d.trade.inputUiAmount} ${esc(d.trade.inputSymbol)} (${fmtUsd(d.trade.amountUsd)})</div></div>
+            <div class="kpi"><div class="lbl">Effective Exec Price</div><div class="val">${fmtUsd(d.trade.effectiveExecPriceUsd)}</div><div class="meta">CoinGecko Ref: ${fmtUsd(d.trade.coingeckoBenchmarkPriceUsd)}</div></div>
+            <div class="kpi"><div class="lbl">DEX vs CoinGecko Gap</div><div class="val" style="color:${Math.abs(d.trade.priceGapPct||0)<=d.policyApplied.maxPriceGapPct?'var(--ok)':'var(--danger)'}">${fmtPct(d.trade.priceGapPct)}</div><div class="meta">Policy Limit: ±${d.policyApplied.maxPriceGapPct}%</div></div>
+            <div class="kpi"><div class="lbl">Route Price Impact</div><div class="val">${d.trade.priceImpactPct !== null ? d.trade.priceImpactPct + '%' : 'N/A'}</div><div class="meta">Limit: <= ${d.policyApplied.maxPriceImpactPct}%</div></div>
+          </div>
+
+          <div class="card">
+            <h3>Policy Enforcement Checks</h3>
+            <table>
+              <thead><tr><th>Check</th><th>Status</th><th>Live Measured Value</th><th>Policy Threshold</th><th>Evidence</th></tr></thead>
+              <tbody>
+                ${d.checks.map((c) => `
+                  <tr>
+                    <td style="font-weight:600">${esc(c.name)}</td>
+                    <td><span class="badge ${c.status==='PASS'?'b-ok':c.status==='WARN'?'b-warn':'b-bad'}">${esc(c.status)}</span></td>
+                    <td class="mono">${esc(c.actual)}</td>
+                    <td class="mono" style="color:var(--muted)">${esc(c.limit)}</td>
+                    <td>${(c.evidenceIds || []).map((id) => `<span class="cite" onclick="highlightEvidence('${esc(id)}')">[${esc(id)}]</span>`).join(' ')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          ${renderEvidenceTable(d.evidence)}
+        `;
+      } catch (err) {
+        $('guardOut').innerHTML = `<div class="err-box">Error: ${esc(err.message)}</div>`;
+      }
+    }
+    $('btnRunGuard').onclick = runGuard;
+
+    // ─── 3. 24/7 Autonomous Pool Scout ───
+    function renderScoutReport(d) {
+      if (!d) return;
+      $('scoutOut').innerHTML = `
+        <div class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px">
+            <div>
+              <strong>${esc(d.summary)}</strong>
+              <div class="sub-muted">Mode: ${esc(d.mode.toUpperCase())} · Last Scan: ${esc((d.generatedAt || '').replace('T',' ').slice(0,19))} UTC</div>
+            </div>
+            <div class="row">
+              <span class="badge b-ok">PASS: ${d.counts.pass}</span>
+              <span class="badge b-warn">CAUTION: ${d.counts.caution}</span>
+              <span class="badge b-bad">REJECT: ${d.counts.reject}</span>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Pool</th><th>DEX</th><th>Liquidity</th><th>24h Vol</th><th>1h / 24h</th><th>Solana RPC Auth</th><th>Screening</th><th>Action</th></tr></thead>
+              <tbody>
+                ${d.pools.map((p) => `
+                  <tr>
+                    <td><div style="font-weight:700">${esc(p.poolName)}</div><div class="mono" style="font-size:11px;color:var(--muted)">${esc((p.baseMint||'').slice(0,10))}…</div></td>
+                    <td class="mono">${esc(p.dex)}</td>
+                    <td class="mono">${fmtUsd(p.liquidityUsd)}</td>
+                    <td class="mono">${fmtUsd(p.volume24hUsd)}</td>
+                    <td class="mono"><span style="color:${p.change1hPct>=0?'var(--ok)':'var(--danger)'}">${fmtPct(p.change1hPct)}</span> / <span style="color:${p.change24hPct>=0?'var(--ok)':'var(--danger)'}">${fmtPct(p.change24hPct)}</span></td>
+                    <td>${p.onchainVerified ? `<span class="badge ${p.mintAuthorityRevoked && p.freezeAuthorityRevoked ? 'b-ok' : 'b-bad'}">M:${p.mintAuthorityRevoked?'OK':'LIVE'} F:${p.freezeAuthorityRevoked?'OK':'LIVE'}</span>` : '<span class="badge b-info">Queued</span>'}</td>
+                    <td>
+                      <span class="badge ${p.screening==='PASS'?'b-ok':p.screening==='CAUTION'?'b-warn':'b-bad'}">${esc(p.screening)}</span>
+                      <div style="font-size:11px;color:var(--muted);margin-top:3px">${esc((p.reasons||[]).join('; '))}</div>
+                    </td>
+                    <td>${p.baseMint ? `<button class="btn sm" onclick="jumpToDd('${esc(p.baseMint)}')">Audit</button>` : ''}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        ${renderEvidenceTable(d.evidence)}
+      `;
+    }
+
+    async function runScout(mode) {
+      $('scoutOut').innerHTML = `<div class="loading">Scanning live CoinGecko Solana ${esc(mode)} pools &amp; verifying authorities on Solana Mainnet RPC…</div>`;
+      try {
+        const r = await fetch(`/api/scout?mode=${encodeURIComponent(mode)}&limit=10&verifyTop=4`);
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Scout failed');
+        renderScoutReport(d);
+      } catch (err) {
+        $('scoutOut').innerHTML = `<div class="err-box">Error: ${esc(err.message)}</div>`;
+      }
+    }
+    $('btnScoutTrending').onclick = () => runScout('trending');
+    $('btnScoutNew').onclick = () => runScout('new');
+
+    // ─── 4. Why Did It Move? ───
+    function renderOhlcvSvg(candles) {
+      if (!candles || candles.length < 2) return '<div class="sub-muted">No hourly OHLCV candles available.</div>';
+      const closes = candles.map((c) => Number(c[4]));
+      const min = Math.min(...closes);
+      const max = Math.max(...closes);
+      const span = max - min || 1;
+      const W = 640, H = 140, pad = 12;
+      const pts = closes.map((v, i) => {
+        const x = pad + (i / (closes.length - 1)) * (W - pad * 2);
+        const y = H - pad - ((v - min) / span) * (H - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      const up = closes[closes.length - 1] >= closes[0];
+      const stroke = up ? '#14f195' : '#f87171';
+      return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:150px;background:#090f1b;border:1px solid var(--border);border-radius:9px">
+        <polyline fill="none" stroke="${stroke}" stroke-width="2.5" points="${pts}" />
+      </svg>`;
+    }
+
+    async function runMove() {
+      const tok = $('moveInput').value.trim() || 'JUP';
+      $('moveOut').innerHTML = `<div class="loading">Analyzing live CoinGecko momentum, OHLCV, and onchain order flow for ${esc(tok)}…</div>`;
+      try {
+        const r = await fetch(`/api/why-moved?token=${encodeURIComponent(tok)}`);
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Analysis failed');
+
+        const buyPct = d.orderFlow.buyShare24hPct ?? 50;
+        $('moveOut').innerHTML = `
+          <div class="card">
+            <h2>${esc(d.token.name)} (${esc(d.token.symbol)}) — Catalyst Breakdown <span class="badge b-info">${fmtUsd(d.token.priceUsd)}</span></h2>
+            <div class="memo" style="margin-bottom:14px">${formatMemoWithCitations(d.narrative)}</div>
+            <div class="grid-4">
+              <div class="kpi"><div class="lbl">5m Change</div><div class="val" style="color:${(d.momentum.m5||0)>=0?'var(--ok)':'var(--danger)'}">${fmtPct(d.momentum.m5)}</div></div>
+              <div class="kpi"><div class="lbl">1h Change</div><div class="val" style="color:${(d.momentum.h1||0)>=0?'var(--ok)':'var(--danger)'}">${fmtPct(d.momentum.h1)}</div></div>
+              <div class="kpi"><div class="lbl">6h Change</div><div class="val" style="color:${(d.momentum.h6||0)>=0?'var(--ok)':'var(--danger)'}">${fmtPct(d.momentum.h6)}</div></div>
+              <div class="kpi"><div class="lbl">24h Change</div><div class="val" style="color:${(d.momentum.h24||0)>=0?'var(--ok)':'var(--danger)'}">${fmtPct(d.momentum.h24)}</div></div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <h3>24h Hourly OHLCV Price Action (${d.ohlcv24h.candleCount}h)</h3>
+              ${renderOhlcvSvg(d.ohlcv24h.candles)}
+              <div class="row" style="justify-content:space-between;margin-top:8px;font-size:12px;color:var(--muted)">
+                <span>24h Low: <strong class="mono" style="color:#fff">${fmtUsd(d.ohlcv24h.low)}</strong></span>
+                <span>Range: <strong class="mono" style="color:var(--cyan)">${d.ohlcv24h.rangePct ?? 'N/A'}%</strong></span>
+                <span>24h High: <strong class="mono" style="color:#fff">${fmtUsd(d.ohlcv24h.high)}</strong></span>
+              </div>
+            </div>
+            <div class="card">
+              <h3>24h Onchain Order Flow (${esc(d.primaryPool.name || '')})</h3>
+              <div style="margin:12px 0">
+                <div class="row" style="justify-content:space-between;font-size:12.5px;margin-bottom:6px">
+                  <span style="color:var(--sol-green);font-weight:700">Buys: ${d.orderFlow.buys24h.toLocaleString()} (${buyPct}%)</span>
+                  <span style="color:var(--danger);font-weight:700">Sells: ${d.orderFlow.sells24h.toLocaleString()} (${(100 - buyPct).toFixed(1)}%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-buy" style="width:${buyPct}%"></div><div class="bar-sell" style="width:${100-buyPct}%"></div></div>
+              </div>
+              <div class="grid-2" style="margin-top:12px">
+                <div class="kpi"><div class="lbl">Unique Buyers / Sellers</div><div class="val" style="font-size:16px">${d.orderFlow.buyers24h.toLocaleString()} / ${d.orderFlow.sellers24h.toLocaleString()}</div></div>
+                <div class="kpi"><div class="lbl">Vol / Liq Turnover</div><div class="val" style="font-size:16px">${d.primaryPool.turnoverRatio ?? 'N/A'}x</div><div class="meta">1h Accel: ${d.primaryPool.hourlyVolumeAcceleration ?? 'N/A'}x</div></div>
+              </div>
+            </div>
+          </div>
+          ${renderEvidenceTable(d.evidence)}
+        `;
+      } catch (err) {
+        $('moveOut').innerHTML = `<div class="err-box">Error: ${esc(err.message)}</div>`;
+      }
+    }
+    $('btnRunMove').onclick = runMove;
+
+    // ─── 5. Solana Wallet Audit ───
+    async function runWallet() {
+      const addr = $('walletInput').value.trim();
+      $('walletOut').innerHTML = `<div class="loading">Scanning Solana Mainnet wallet ${esc(addr)} &amp; valuing SPL holdings via CoinGecko API…</div>`;
+      try {
+        const r = await fetch(`/api/wallet-scan?address=${encodeURIComponent(addr)}`);
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Wallet scan failed');
+
+        $('walletOut').innerHTML = `
+          <div class="card">
+            <div class="row" style="justify-content:space-between">
+              <div>
+                <h2 style="margin-bottom:4px">Valued Portfolio: <span class="mono" style="color:var(--sol-green)">${fmtUsd(d.totalValuedUsd)}</span></h2>
+                <p class="sub-muted">${formatMemoWithCitations(d.summary)}</p>
+              </div>
+              <span class="badge ${d.warnings.length ? 'b-warn' : 'b-ok'}">${d.warnings.length ? d.warnings.length + ' Alert(s)' : 'Clean Authorities'}</span>
+            </div>
+            ${d.warnings.length ? `<div class="err-box" style="margin-top:12px">${d.warnings.map(esc).join('<br>')}</div>` : ''}
+          </div>
+          <div class="card">
+            <h3>Holdings Breakdown (${d.tokenCount} Assets)</h3>
+            <table>
+              <thead><tr><th>Asset</th><th>Standard</th><th>Balance</th><th>CoinGecko Price</th><th>Value (USD)</th><th>Weight</th><th>Solana Auth</th></tr></thead>
+              <tbody>
+                ${d.positions.map((p) => `
+                  <tr>
+                    <td><strong>${esc(p.symbol)}</strong><div class="mono" style="font-size:11px;color:var(--muted)">${esc(p.mint.slice(0,12))}…</div></td>
+                    <td class="mono">${esc(p.standard)}</td>
+                    <td class="mono">${p.uiAmount.toLocaleString()}</td>
+                    <td class="mono">${fmtUsd(p.priceUsd)}</td>
+                    <td class="mono" style="font-weight:700">${fmtUsd(p.valueUsd)}</td>
+                    <td class="mono">${p.weightPct}%</td>
+                    <td>${p.mintAuthorityRevoked === null ? '<span class="badge b-info">Not Audited</span>' : `<span class="badge ${p.mintAuthorityRevoked && p.freezeAuthorityRevoked ? 'b-ok' : 'b-bad'}">M:${p.mintAuthorityRevoked?'OK':'LIVE'} F:${p.freezeAuthorityRevoked?'OK':'LIVE'}</span>`}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          ${renderEvidenceTable(d.evidence)}
+        `;
+      } catch (err) {
+        $('walletOut').innerHTML = `<div class="err-box">Error: ${esc(err.message)}</div>`;
+      }
+    }
+    $('btnRunWallet').onclick = runWallet;
+    $('btnSampleWallet').onclick = () => {
+      // Public Solana Foundation / Jupiter ecosystem active address sample
+      $('walletInput').value = '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1';
+      runWallet();
+    };
+
+    // ─── 6. MCP & Solana Blinks Hub ───
+    async function loadMcpHub() {
+      const origin = location.origin;
+      const cfg = {
+        mcpServers: {
+          'solguard-http': { type: 'http', url: `${origin}/mcp` },
+          'solguard-stdio': { command: 'node', args: ['src/mcp-stdio.js'] },
+        },
+      };
+      $('mcpConfigCode').textContent = JSON.stringify(cfg, null, 2);
+      $('blinkInfo').textContent = JSON.stringify({
+        actionsManifest: `${origin}/actions.json`,
+        guardBlinkGet: `${origin}/api/actions/guard?token=JUP&amountUsd=100`,
+        guardBlinkPost: `${origin}/api/actions/guard?token=JUP&amountUsd=100`,
+      }, null, 2);
+
+      const r = await fetch('/mcp/tools');
+      const d = await r.json();
+      $('mcpToolsTable').innerHTML = `
+        <table>
+          <thead><tr><th>Tool Name</th><th>Purpose</th></tr></thead>
+          <tbody>
+            ${(d.tools || []).map((t) => `<tr><td class="mono" style="color:var(--sol-green);font-weight:700">${esc(t.name)}</td><td>${esc(t.description)}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    $('btnCopyMcp').onclick = () => {
+      navigator.clipboard?.writeText($('mcpConfigCode').textContent);
+      $('btnCopyMcp').textContent = 'Copied!';
+      setTimeout(() => { $('btnCopyMcp').textContent = 'Copy MCP JSON Config'; }, 1500);
+    };
+    $('btnTestMcp').onclick = async () => {
+      const r = await fetch('/mcp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+      });
+      const d = await r.json();
+      $('mcpTestOut').innerHTML = `<pre class="code" style="max-height:180px">MCP JSON-RPC OK: ${d.result?.tools?.length} tools exposed via ${location.origin}/mcp</pre>`;
+    };
+    $('btnTestBlink').onclick = async () => {
+      const r = await fetch('/api/actions/guard?token=JUP&amountUsd=100');
+      const d = await r.json();
+      $('blinkTestOut').innerHTML = `<pre class="code" style="max-height:180px">${esc(JSON.stringify(d, null, 2))}</pre>`;
+    };
+
+    // ─── Boot: Health + SSE Autonomous Scout + Initial Live Due-Diligence ───
+    async function boot() {
+      try {
+        const h = await (await fetch('/api/health')).json();
+        $('hdrTier').textContent = `CoinGecko API: ${h.coingeckoTier.toUpperCase()}`;
+        $('hdrScout').textContent = h.scout.enabled ? `Scout: Active (${h.scout.intervalSec}s)` : 'Scout: Manual';
+      } catch {}
+
+      try {
+        const es = new EventSource('/api/scout/stream');
+        es.addEventListener('scout_update', (ev) => {
+          const payload = JSON.parse(ev.data);
+          if (payload?.event) {
+            $('hdrScout').textContent = `Scout: ${payload.event.counts.pass} PASS · ${payload.event.at.slice(11, 19)}Z`;
+          }
+          if (payload?.report && document.getElementById('tab-scout').classList.contains('active')) {
+            renderScoutReport(payload.report);
+          }
+        });
+      } catch {}
+
+      runDd('JUP');
+    }
+
+    boot();
+  </script>
+</body>
+</html>

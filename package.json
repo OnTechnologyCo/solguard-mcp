@@ -1,0 +1,32 @@
+{
+  "name": "solguard-mcp",
+  "version": "1.0.0",
+  "description": "Autonomous Solana token due-diligence, pre-trade price guard, and 24/7 new-pool scout AI agent & MCP server powered by CoinGecko API and Solana RPC.",
+  "type": "module",
+  "main": "src/server.js",
+  "bin": {
+    "solguard-mcp": "./src/mcp-stdio.js"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "mcp": "node src/mcp-stdio.js",
+    "test": "node test/integration.test.js"
+  },
+  "keywords": [
+    "solana",
+    "coingecko",
+    "mcp",
+    "ai-agent",
+    "defi",
+    "due-diligence",
+    "jupiter",
+    "solana-actions",
+    "blinks",
+    "superteam"
+  ],
+  "author": "OnTech (Jungho Na)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
